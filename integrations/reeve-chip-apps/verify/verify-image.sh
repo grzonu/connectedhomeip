@@ -61,12 +61,19 @@ for app in "${BINARIES[@]}"; do
         record "start $app" FAIL "docker run failed"
         continue
     fi
-    if timeout "$READY_TIMEOUT" sh -c 'docker logs --follow "$1" 2>&1 | grep -m1 -E "SetupQRCode: \[MT:"' sh "$name" >/dev/null; then
+    ready=0
+    deadline=$((SECONDS + READY_TIMEOUT))
+    exec {log_fd}< <(docker logs --follow "$name" 2>&1)
+    while remaining=$((deadline - SECONDS)); [ "$remaining" -gt 0 ] && IFS= read -r -t "$remaining" -u "$log_fd" line; do
+        if [[ "$line" == *"SetupQRCode: [MT:"* ]]; then ready=1; break; fi
+    done
+    if [ "$ready" -eq 1 ]; then
         record "start $app" ok "SetupQRCode printed (flags: ${flags:-none})"
     else
         record "start $app" FAIL "no SetupQRCode within ${READY_TIMEOUT}s"
         docker logs "$name" 2>&1 | tail -20
     fi
+    exec {log_fd}<&-
     docker rm -f "$name" >/dev/null 2>&1
 done
 
