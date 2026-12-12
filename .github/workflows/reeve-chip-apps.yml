@@ -32,11 +32,15 @@ jobs:
                           all-clusters-ipv6only
                           lock-ipv6only
                           thermostat-ipv6only
+                    - group: ota-requestor
+                      targets: >-
+                          ota-requestor-ipv6only
                     - group: devices-and-tv
                       targets: >-
                           all-devices-ipv6only
                           tv-app-ipv6only
                           fabric-bridge-rpc-ipv6only
+                          bridge-ipv6only
                           lit-icd-ipv6only
                     - group: camera-and-appliances
                       targets: >-
@@ -75,7 +79,7 @@ jobs:
             - name: Pack binaries
               run: |
                   ls -l "$RUNNER_TEMP/out/apps"
-                  tar -C "$RUNNER_TEMP/out" -cf "$RUNNER_TEMP/apps-${{ matrix.group }}.tar" apps deps
+                  tar -C "$RUNNER_TEMP/out" -cf "$RUNNER_TEMP/apps-${{ matrix.group }}.tar" apps deps ota
             - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
                   name: apps-${{ matrix.group }}
