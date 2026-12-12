@@ -1,11 +1,12 @@
 name: Reeve CHIP apps image verify
 
 on:
-    workflow_run:
-        workflows:
-            - Reeve CHIP apps image
-        types:
-            - completed
+    workflow_call:
+        inputs:
+            image:
+                description: Image reference to verify
+                required: true
+                type: string
     workflow_dispatch:
         inputs:
             image:
@@ -19,15 +20,13 @@ permissions:
 jobs:
     verify:
         name: Verify the published image
-        if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
         runs-on: ubuntu-24.04
         timeout-minutes: 30
         env:
-            IMAGE: ${{ github.event_name == 'workflow_dispatch' && inputs.image || format('ghcr.io/{0}/reeve-chip-apps:{1}', github.repository_owner, github.event.workflow_run.head_sha) }}
+            IMAGE: ${{ inputs.image }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
-                  ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
                   sparse-checkout: integrations/reeve-chip-apps/verify
             - name: Pull anonymously
               run: |

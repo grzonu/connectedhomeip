@@ -95,6 +95,8 @@ jobs:
         permissions:
             contents: read
             packages: write
+        outputs:
+            reference: ${{ env.IMAGE }}:${{ github.sha }}@${{ steps.push.outputs.digest }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -146,3 +148,12 @@ jobs:
                   DIGEST: ${{ steps.push.outputs.digest }}
               run: |
                   echo "Pushed \`$IMAGE:${GITHUB_SHA}@${DIGEST}\` (also tagged \`latest-reeve\`)" >> "$GITHUB_STEP_SUMMARY"
+
+    verify:
+        name: Verify the published image
+        needs: image
+        permissions:
+            contents: read
+        uses: ./.github/workflows/reeve-chip-apps-verify.yml
+        with:
+            image: ${{ needs.image.outputs.reference }}
