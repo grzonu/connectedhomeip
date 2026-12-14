@@ -27,8 +27,7 @@ namespace DeviceLayer {
 AllDevicesExampleDeviceInstanceInfoProviderImpl::AllDevicesExampleDeviceInstanceInfoProviderImpl(
     DeviceInstanceInfoProvider * delegate, std::optional<uint16_t> vendorId, std::optional<uint16_t> productId,
     std::optional<std::string> serialNumber) :
-    mDelegate(delegate),
-    mVendorId(vendorId), mProductId(productId), mSerialNumber(std::move(serialNumber))
+    mDelegate(delegate), mVendorId(vendorId), mProductId(productId), mSerialNumber(std::move(serialNumber))
 {}
 
 CHIP_ERROR AllDevicesExampleDeviceInstanceInfoProviderImpl::GetVendorName(char * buf, size_t bufSize)
