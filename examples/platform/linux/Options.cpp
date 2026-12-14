@@ -162,6 +162,7 @@ enum
     kDeviceOption_ProductName,
     kDeviceOption_HardwareVersionString,
     kDeviceOption_SerialNumber,
+    kDeviceOption_UniqueId,
 };
 
 constexpr unsigned kAppUsageLength = 64;
@@ -201,6 +202,7 @@ OptionDef sDeviceOptionDefs[] = {
     { "product-name", kArgumentRequired, kDeviceOption_ProductName },
     { "hardware-version-string", kArgumentRequired, kDeviceOption_HardwareVersionString },
     { "serial-number", kArgumentRequired, kDeviceOption_SerialNumber },
+    { "unique-id", kArgumentRequired, kDeviceOption_UniqueId },
     { "custom-flow", kArgumentRequired, kDeviceOption_CustomFlow },
     { "capabilities", kArgumentRequired, kDeviceOption_Capabilities },
     { "discriminator", kArgumentRequired, kDeviceOption_Discriminator },
@@ -337,6 +339,10 @@ const char * sDeviceOptionHelp =
     "\n"
     "  --serial-number <serial_number>\n"
     "       The serial number specified by vendor.\n"
+    "\n"
+    "  --unique-id <unique_id>\n"
+    "       The UniqueID of the basic information cluster, at most 32 characters. Without it the device\n"
+    "       generates a random one and keeps it in its config file.\n"
     "\n"
     "  --custom-flow <Standard = 0 | UserActionRequired = 1 | Custom = 2>\n"
     "       A 2-bit unsigned enumeration specifying manufacturer-specific custom flow options.\n"
@@ -636,6 +642,19 @@ bool HandleOption(const char * aProgram, OptionSet * aOptions, int aIdentifier, 
 
     case kDeviceOption_SerialNumber:
         LinuxDeviceOptions::GetInstance().serialNumber.SetValue(std::string{ aValue });
+        break;
+
+    case kDeviceOption_UniqueId:
+        if (aValue[0] == '\0' || strlen(aValue) > DeviceLayer::ConfigurationManager::kMaxUniqueIDLength)
+        {
+            PrintArgError("%s: ERROR: %s must be 1 to %u characters long\n", aProgram, aName,
+                          static_cast<unsigned>(DeviceLayer::ConfigurationManager::kMaxUniqueIDLength));
+            retval = false;
+        }
+        else
+        {
+            LinuxDeviceOptions::GetInstance().uniqueId.SetValue(std::string{ aValue });
+        }
         break;
 
     case kDeviceOption_CustomFlow:

@@ -18,15 +18,17 @@
 
 #include "AllDevicesExampleDeviceInstanceInfoProviderImpl.h"
 
+#include <lib/support/CHIPMemString.h>
 #include <lib/support/CodeUtils.h>
 
 namespace chip {
 namespace DeviceLayer {
 
 AllDevicesExampleDeviceInstanceInfoProviderImpl::AllDevicesExampleDeviceInstanceInfoProviderImpl(
-    DeviceInstanceInfoProvider * delegate, std::optional<uint16_t> vendorId, std::optional<uint16_t> productId) :
+    DeviceInstanceInfoProvider * delegate, std::optional<uint16_t> vendorId, std::optional<uint16_t> productId,
+    std::optional<std::string> serialNumber) :
     mDelegate(delegate),
-    mVendorId(vendorId), mProductId(productId)
+    mVendorId(vendorId), mProductId(productId), mSerialNumber(std::move(serialNumber))
 {}
 
 CHIP_ERROR AllDevicesExampleDeviceInstanceInfoProviderImpl::GetVendorName(char * buf, size_t bufSize)
@@ -83,6 +85,12 @@ CHIP_ERROR AllDevicesExampleDeviceInstanceInfoProviderImpl::GetProductLabel(char
 
 CHIP_ERROR AllDevicesExampleDeviceInstanceInfoProviderImpl::GetSerialNumber(char * buf, size_t bufSize)
 {
+    if (mSerialNumber.has_value())
+    {
+        VerifyOrReturnError(mSerialNumber->size() < bufSize, CHIP_ERROR_BUFFER_TOO_SMALL);
+        Platform::CopyString(buf, bufSize, mSerialNumber->c_str());
+        return CHIP_NO_ERROR;
+    }
     VerifyOrReturnError(mDelegate != nullptr, CHIP_ERROR_INCORRECT_STATE);
     return mDelegate->GetSerialNumber(buf, bufSize);
 }

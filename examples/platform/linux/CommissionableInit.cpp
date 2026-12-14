@@ -199,6 +199,12 @@ CHIP_ERROR InitConfigurationManager(ConfigurationManagerImpl & configManager, co
         TEMPORARY_RETURN_IGNORED configManager.StoreProductId(options.payload.productID);
     }
 
+    if (options.uniqueId.HasValue())
+    {
+        const std::string & uniqueId = options.uniqueId.Value();
+        ReturnErrorOnFailure(configManager.StoreUniqueId(uniqueId.c_str(), uniqueId.size()));
+    }
+
     return CHIP_NO_ERROR;
 }
 

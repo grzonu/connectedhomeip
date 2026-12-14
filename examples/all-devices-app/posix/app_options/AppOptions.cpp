@@ -49,6 +49,20 @@ bool IsExcludedFromWildcard(const std::string & type)
                        [&type](const auto & excluded) { return excluded == type; });
 }
 
+// Basic Information limits both UniqueID and SerialNumber to 32 characters.
+constexpr size_t kMaxIdentityStringLength = 32;
+
+bool ParseIdentityString(const char * value, std::optional<std::string> & out)
+{
+    const size_t length = strlen(value);
+    if (length == 0 || length > kMaxIdentityStringLength)
+    {
+        return false;
+    }
+    out = std::string(value, length);
+    return true;
+}
+
 } // namespace
 
 // App custom argument handling
@@ -73,6 +87,8 @@ constexpr uint16_t kOptionRpcServerPort = 0xffe0;
 constexpr uint16_t kOptionPasscode      = 0xffe1;
 constexpr uint16_t kOptionWiFiEmulated  = 0xffe2;
 constexpr uint16_t kOptionThread        = 0xffe3;
+constexpr uint16_t kOptionUniqueId      = 0xffe4;
+constexpr uint16_t kOptionSerialNumber  = 0xffe5;
 
 DeviceTypeParser AppOptions::sParser;
 AppOptions::AppConfig AppOptions::mConfig;
@@ -260,6 +276,15 @@ bool AppOptions::AllDevicesAppOptionHandler(const char * program, OptionSet * op
         mConfig.passcode = static_cast<uint32_t>(val);
         return true;
     }
+    case kOptionUniqueId:
+    case kOptionSerialNumber:
+        if (!ParseIdentityString(value, identifier == kOptionUniqueId ? mConfig.uniqueId : mConfig.serialNumber))
+        {
+            ChipLogError(Support, "%s: ERROR: %s must be 1 to %u characters long", program, name,
+                         static_cast<unsigned>(kMaxIdentityStringLength));
+            return false;
+        }
+        return true;
     case kOptionVendorId:
         mConfig.vendorId = static_cast<uint16_t>(strtoul(value, nullptr, 0));
         return true;
@@ -364,6 +389,8 @@ OptionSet * AppOptions::GetOptions()
         { "passcode", kArgumentRequired, kOptionPasscode },
         { "vendor-id", kArgumentRequired, kOptionVendorId },
         { "product-id", kArgumentRequired, kOptionProductId },
+        { "unique-id", kArgumentRequired, kOptionUniqueId },
+        { "serial-number", kArgumentRequired, kOptionSerialNumber },
         { "port", kArgumentRequired, kOptionPort },
         { "secured-device-port", kArgumentRequired, kOptionPort },
         { "interface-id", kArgumentRequired, kOptionInterfaceId },
@@ -438,6 +465,13 @@ OptionSet * AppOptions::GetOptions()
 
         result += "  --product-id <number>\n";
         result += "       Product ID value for commissioning\n\n";
+
+        result += "  --unique-id <string>\n";
+        result += "       UniqueID of the Basic Information cluster, 1-32 characters (default: random,\n";
+        result += "       kept in the config file). Give each instance its own.\n\n";
+
+        result += "  --serial-number <string>\n";
+        result += "       SerialNumber of the Basic Information cluster, 1-32 characters\n\n";
 
         result += "  --port <number>, --secured-device-port <number>\n";
         result += "       Listen port for secure device messages (default: 5540). The second\n";

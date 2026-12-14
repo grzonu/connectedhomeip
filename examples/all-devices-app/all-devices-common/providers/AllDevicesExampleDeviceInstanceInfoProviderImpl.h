@@ -22,6 +22,7 @@
 #include <lib/support/Span.h>
 #include <optional>
 #include <platform/DeviceInstanceInfoProvider.h>
+#include <string>
 
 namespace chip {
 namespace DeviceLayer {
@@ -30,7 +31,8 @@ class AllDevicesExampleDeviceInstanceInfoProviderImpl : public DeviceInstanceInf
 {
 public:
     AllDevicesExampleDeviceInstanceInfoProviderImpl(DeviceInstanceInfoProvider * delegate, std::optional<uint16_t> vendorId,
-                                                    std::optional<uint16_t> productId);
+                                                    std::optional<uint16_t> productId,
+                                                    std::optional<std::string> serialNumber = std::nullopt);
 
     CHIP_ERROR GetVendorName(char * buf, size_t bufSize) override;
     CHIP_ERROR GetVendorId(uint16_t & vendorId) override;
@@ -49,6 +51,7 @@ private:
     DeviceInstanceInfoProvider * mDelegate;
     std::optional<uint16_t> mVendorId;
     std::optional<uint16_t> mProductId;
+    std::optional<std::string> mSerialNumber;
 };
 
 } // namespace DeviceLayer
