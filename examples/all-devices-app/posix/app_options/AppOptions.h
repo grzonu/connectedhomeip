@@ -47,6 +47,10 @@ public:
         std::optional<uint32_t> passcode;
         std::optional<uint16_t> vendorId;
         std::optional<uint16_t> productId;
+        /// UniqueID and SerialNumber of the Basic Information cluster. Unset means the platform
+        /// values: a random UniqueID kept in the config file and the build's test serial number.
+        std::optional<std::string> uniqueId;
+        std::optional<std::string> serialNumber;
         std::optional<uint32_t> interfaceId;
         std::string kvsPath;
         std::optional<std::string> dacProvider;

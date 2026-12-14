@@ -128,6 +128,7 @@ struct LinuxDeviceOptions
     chip::Optional<std::string> productName;
     chip::Optional<std::string> hardwareVersionString;
     chip::Optional<std::string> serialNumber;
+    chip::Optional<std::string> uniqueId;
     static LinuxDeviceOptions & GetInstance();
 };
 

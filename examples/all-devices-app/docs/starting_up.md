@@ -58,8 +58,10 @@ can be repeated multiple times to build composite or multi-endpoint topologies.
 > parser. For the complete, live list of available network commissioning
 > (`--wifi`, `--ble-controller`), operational binding (`--port`,
 > `--interface-id`), descriptor (`--discriminator`, `--vendor-id`,
-> `--product-id`), device attestation credentials (`--dac_provider`), and
-> persistent storage (`--KVS`) arguments, execute the binary with `--help`:
+> `--product-id`), Basic Information identity (`--unique-id`,
+> `--serial-number`; give each instance on one fabric its own), device
+> attestation credentials (`--dac_provider`), and persistent storage (`--KVS`)
+> arguments, execute the binary with `--help`:
 >
 > ```bash
 > ./out/linux-x64-all-devices-clang/all-devices-app --help

@@ -452,6 +452,11 @@ CHIP_ERROR Initialize(int argc, char * argv[])
     ReturnErrorOnFailure(DeviceLayer::PersistedStorage::KeyValueStoreMgrImpl().Init(kvsPath));
     ReturnErrorOnFailure(DeviceLayer::PlatformMgr().InitChipStack());
 
+    if (config.uniqueId.has_value())
+    {
+        ReturnErrorOnFailure(ConfigurationMgr().StoreUniqueId(config.uniqueId->c_str(), config.uniqueId->size()));
+    }
+
     if (config.IsThreadEnabled())
     {
 #if CHIP_SYSTEM_CONFIG_USE_OPENTHREAD_ENDPOINT
@@ -492,7 +497,7 @@ CHIP_ERROR Initialize(int argc, char * argv[])
     auto vendorId  = config.vendorId.has_value() ? config.vendorId : std::nullopt;
     auto productId = config.productId.has_value() ? config.productId : std::nullopt;
     static AllDevicesExampleDeviceInstanceInfoProviderImpl sAppDeviceInstanceInfoProvider(
-        DeviceLayer::GetDeviceInstanceInfoProvider(), vendorId, productId);
+        DeviceLayer::GetDeviceInstanceInfoProvider(), vendorId, productId, config.serialNumber);
     DeviceLayer::SetDeviceInstanceInfoProvider(&sAppDeviceInstanceInfoProvider);
 
     ConfigurationMgr().LogDeviceConfig();

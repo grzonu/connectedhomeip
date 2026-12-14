@@ -17,10 +17,12 @@
  */
 
 #include <app_options/AppOptions.h>
+#include <lib/support/CHIPArgParser.hpp>
 #include <platform/CHIPDeviceConfig.h>
 #include <pw_unit_test/framework.h>
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -91,6 +93,53 @@ TEST(TestAppOptionsRpcServerPort, IsUnsetUntilTheOptionIsGiven)
     // --rpc-server-port keeps reaching the app.
     EXPECT_EQ(AppOptions::kDefaultRpcServerPort, static_cast<uint16_t>(33000));
     EXPECT_EQ(defaults.rpcServerPort.value_or(AppOptions::kDefaultRpcServerPort), AppOptions::kDefaultRpcServerPort);
+}
+
+bool ParseAppArguments(std::vector<std::string> args)
+{
+    AppOptions::Reset();
+    std::string program = "all-devices-app";
+    std::vector<char *> argv{ program.data() };
+    for (auto & arg : args)
+    {
+        argv.push_back(arg.data());
+    }
+    argv.push_back(nullptr);
+    chip::ArgParser::OptionSet * optionSets[] = { AppOptions::GetOptions(), nullptr };
+    return chip::ArgParser::ParseArgs(program.c_str(), static_cast<int>(argv.size() - 1), argv.data(), optionSets) &&
+        AppOptions::ValidateConfig() == CHIP_NO_ERROR;
+}
+
+TEST(TestAppOptionsIdentity, UniqueIdAndSerialNumberAreUnsetUntilGiven)
+{
+    ASSERT_TRUE(ParseAppArguments({}));
+    EXPECT_FALSE(AppOptions::GetConfig().uniqueId.has_value());
+    EXPECT_FALSE(AppOptions::GetConfig().serialNumber.has_value());
+}
+
+TEST(TestAppOptionsIdentity, KeepsTheGivenUniqueIdAndSerialNumber)
+{
+    ASSERT_TRUE(ParseAppArguments({ "--unique-id", "reeve-test-lights", "--serial-number", "SN-LIGHTS" }));
+    EXPECT_EQ(AppOptions::GetConfig().uniqueId, std::optional<std::string>("reeve-test-lights"));
+    EXPECT_EQ(AppOptions::GetConfig().serialNumber, std::optional<std::string>("SN-LIGHTS"));
+}
+
+TEST(TestAppOptionsIdentity, AcceptsTheBasicInformationMaximumOf32Characters)
+{
+    const std::string longest(32, 'u');
+    ASSERT_TRUE(ParseAppArguments({ "--unique-id", longest, "--serial-number", longest }));
+    EXPECT_EQ(AppOptions::GetConfig().uniqueId, std::optional<std::string>(longest));
+    EXPECT_EQ(AppOptions::GetConfig().serialNumber, std::optional<std::string>(longest));
+}
+
+TEST(TestAppOptionsIdentity, RejectsEmptyAndOverlongValues)
+{
+    // Basic Information declares UniqueID and SerialNumber as strings of at most 32 characters.
+    EXPECT_FALSE(ParseAppArguments({ "--unique-id", std::string(33, 'u') }));
+    EXPECT_FALSE(ParseAppArguments({ "--serial-number", std::string(33, 's') }));
+    EXPECT_FALSE(ParseAppArguments({ "--unique-id", "" }));
+    EXPECT_FALSE(ParseAppArguments({ "--serial-number", "" }));
+    AppOptions::Reset();
 }
 
 } // namespace
