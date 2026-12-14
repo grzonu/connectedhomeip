@@ -404,6 +404,22 @@ void OnTerminationSignal(int /* signal */)
     StopMainEventLoop();
 }
 
+#if CHIP_DEVICE_CONFIG_ENABLE_BOTH_COMMISSIONER_AND_COMMISSIONEE && CHIP_LINUX_APP_START_COMMISSIONER_AT_BOOT
+// The commissioner keeps its own fabric in the server's fabric table, so after a restart Server::Init counts
+// a fabric and opens no commissioning window although no administrator has commissioned the device yet.
+void OpenCommissioningWindowIfOnlyCommissionerFabric(const ServerInitParams & initParams)
+{
+    Server & server                     = Server::GetInstance();
+    CommissioningWindowManager & window = server.GetCommissioningWindowManager();
+    const FabricTable & fabrics         = server.GetFabricTable();
+    VerifyOrReturn(initParams.advertiseCommissionableIfNoFabrics && !window.IsCommissioningWindowOpen());
+    VerifyOrReturn(fabrics.FabricCount() == 1 && fabrics.FindFabricWithIndex(GetDeviceCommissioner()->GetFabricIndex()) != nullptr);
+
+    ChipLogProgress(AppServer, "Only the commissioner's own fabric is present: opening the basic commissioning window");
+    LogErrorOnFailure(window.OpenBasicCommissioningWindow(initParams.discoveryTimeout));
+}
+#endif // CHIP_DEVICE_CONFIG_ENABLE_BOTH_COMMISSIONER_AND_COMMISSIONEE && CHIP_LINUX_APP_START_COMMISSIONER_AT_BOOT
+
 } // namespace
 
 #if CHIP_DEVICE_CONFIG_ENABLE_WPA && CHIP_DEVICE_CONFIG_SUPPORTS_CONCURRENT_CONNECTION
@@ -1087,6 +1103,7 @@ void ChipLinuxAppMainLoop(chip::ServerInitParams & initParams, AppMainLoopImplem
                                     LinuxDeviceOptions::GetInstance().unsecuredCommissionerPort,
                                     LinuxDeviceOptions::GetInstance().commissionerFabricId) == CHIP_NO_ERROR);
     ChipLogProgress(AppServer, "Started commissioner");
+    OpenCommissioningWindowIfOnlyCommissionerFabric(initParams);
 #endif // CHIP_LINUX_APP_START_COMMISSIONER_AT_BOOT
 #if defined(ENABLE_CHIP_SHELL)
     Shell::RegisterControllerCommands();
